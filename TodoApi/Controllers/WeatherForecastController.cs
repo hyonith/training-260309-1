@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
 using System.Linq;
 using TodoApi.Models;
+using TodoApi.Services;
 
 namespace TodoApi.Controllers;
 
@@ -16,10 +17,12 @@ public class WeatherForecastController : ControllerBase
     };
 
     private readonly ILogger<WeatherForecastController> _logger;
+    private readonly IWeatherService _weatherService;
 
-    public WeatherForecastController(ILogger<WeatherForecastController> logger)
+    public WeatherForecastController(ILogger<WeatherForecastController> logger, IWeatherService weatherService)
     {
         _logger = logger;
+        _weatherService = weatherService;
     }
 
     [HttpGet(Name = "GetWeatherForecast")]
@@ -33,5 +36,20 @@ public class WeatherForecastController : ControllerBase
         .ToList();
 
         return Ok(forecasts);
+    }
+
+    [HttpGet("live")]
+    public async Task<ActionResult<WeatherResponse>> GetLive([FromQuery] string city = "Taipei", CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            WeatherResponse result = await _weatherService.GetCurrentWeatherAsync(city, cancellationToken);
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to fetch weather data for city: {City}", city);
+            return BadRequest(new { Message = ex.Message });
+        }
     }
 }
